@@ -4165,7 +4165,7 @@ void Rasterizer::DispatchDirect() {
     }
     TraceQueueDispatch(pipeline->GetStage(Shader::SwStage::Compute).pgm_hash, false);
     ProducerTrace::NoteParse(pipeline->GetStage(Shader::SwStage::Compute).pgm_hash);
-    // orbisport (2026-11-14, ORBIS_COPY_KERNELS=<hash>[,<hash>...], set per game in its launcher):
+    // orbisport (2026-11-14, ORBIS_COPY_KERNELS=<hash>[,<hash>...], set per game profile):
     // compute shaders that only copy dst[i] = src[i] (one dword per thread, i = group * size +
     // thread; one read and one written buffer) run as CopyBuffer instead: when neither side is
     // GPU-written that is a memcpy in guest memory, and neither buffer is made resident in VRAM
@@ -5796,7 +5796,7 @@ bool Rasterizer::BindResources(const Pipeline* pipeline) {
 //  3. The uploads are finished before the draw reads, and the draw's reads before later copies
 //     overwrite them. The barrier tracker knows nothing about reads through the page table, so the
 //     draw could read a matrix mid-upload (lit for a frame).
-// ORBIS_DMA_SYNC: "pointers <KiB>" (play.bat default: 256) = windows of that size at the guest
+// ORBIS_DMA_SYNC: "pointers <KiB>" (game profile setting: e.g. 256) = windows of that size at the guest
 // addresses in the DMA stages' user data and flattened resource tables are made resident and
 // synchronized (1, 2); "full" (code default) = every resident range (2 only); "off". The barrier
 // (3) applies to all modes. A window can cover fiber stacks: those stay writable

@@ -97,7 +97,7 @@ uint64_t sse4a_patch_module(Module *m);
 void profiler_start(void);
 /* ORBIS_PROFILE: notes a guest flip submission (a frame boundary in profile.txt). */
 void profiler_note_guest_flip(void);
-/* Once: writes the samples to profile.txt next to the user folder. */
+/* Once: writes the samples to profile.txt in the logs folder. */
 void profiler_dump(void);
 /* Starts the watchdog thread when any of ORBIS_FREEZE_REPORT_S (default 10: every thread's stack
  * when no frame flips for that long), ORBIS_STATE_REPORT_S, ORBIS_PEEK or ORBIS_POKE_FILL is on. */

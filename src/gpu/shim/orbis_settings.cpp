@@ -168,8 +168,8 @@ bool SetUpscaling(Values &v, const std::string &key, const std::string &value, f
 }
 
 /// Display and rendering: the window mode, frame pacing, sharpening, render resolution, engine
-/// frame rate, readbacks and texture filtering. FSR 1 left the launcher and the in-game menu: a
-/// value saved by an older version has no control left to turn it off, so it stays off. True when
+/// frame rate, readbacks and texture filtering. FSR 1 is retained as a legacy config key: a
+/// value saved by an older config has no UI control left to toggle it, so it stays off. True when
 /// `key` was one of them.
 bool SetDisplay(Values &v, const std::string &key, const std::string &value, int i)
 {
@@ -433,8 +433,8 @@ void ConfigureDlssSupport(bool available, const char *problem)
 /// Whether ORBIS_RENDER_RES fixes the render size for the session. orbisport (2026-11-10): read
 /// once. The upscaler asks on every draw into a display buffer (TemporalUpscaler::OnFrameStart ->
 /// RenderPreset), and getenv was 7.2% of the draw recording thread's busy time in TLOU's heavy view
-/// (profile of run 063806). The variable is a startup setting (the game profile and the launcher
-/// set it before the GPU starts).
+/// (profile of an earlier benchmark run). The variable is a startup setting (set in the game
+/// profile or startup environment before the GPU starts).
 bool FixedRenderSession()
 {
     static const bool fixed = [] {

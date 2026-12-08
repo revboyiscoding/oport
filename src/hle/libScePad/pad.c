@@ -734,13 +734,13 @@ static void key_axis(uint8_t *axis, bool negative, bool positive)
     if (negative || positive)
         *axis = (uint8_t)(128 - (negative ? 128 : 0) + (positive ? 127 : 0));
 }
-/* Stick prompts (ORBIS_STICK_PROMPTS; the launcher sets it with Native Translation). keyboard: while
+/* Stick prompts (ORBIS_STICK_PROMPTS; configured via game profile or env). keyboard: while
  * the game shows a stick-rotation prompt (src/qte_hook.h), W/A/S/D stop moving the left stick and
  * the player types the prompt's keys instead; a finished sequence makes the game's own rotation
  * check pass. A key of the sequence pressed out of turn starts it again; the prompt's timer still
  * decides when the QTE is lost. ORBIS_QTE_SEQUENCES replaces sequences, e.g.
  * down180cw=D>S>A,360ccw=A>S>D>W (SDL key names joined by >). mouse: the same sequences drawn with
- * the mouse, each move of the menu's mouse prompt distance in a new direction standing for a key
+ * the mouse, each move of the configured mouse prompt distance in a new direction standing for a key
  * (right D, down S, left A, up W). */
 /* Prompt timeout, the first rotation prompt type, the rotations, and the longest sequence. */
 enum {
@@ -1894,7 +1894,7 @@ static const char *label_name(SDL_GamepadButtonLabel label)
     }
 }
 /* probe --gamepad: runs before any game state exists, so it uses its own SDL gamepad and leaves
- * the lock and statics above alone. Launchers parse this line; keep the format. No event loop runs
+ * the lock and statics above alone. Front-ends may parse this line; keep the format. No event loop runs
  * yet, so pads show up only after a pump: polled for about 300 ms. 1 when a gamepad was found. */
 int runtime_pad_describe(void)
 {

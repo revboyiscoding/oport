@@ -1029,7 +1029,7 @@ static void view_stats_maybe_print(void)
            (long long)InterlockedExchange64(&fixed_redundant, 0));
     printf("UMM protection changes (5 s): %s\n", prot_line);
     /* ORBIS_TRACE_TRIGGER=<file>: written once, the first time view maps turn slow (5 s average over
-     * 0.5 ms per map, at least 50 maps), so a waiting WPR script (D:\tmp\trace) stops right after. */
+     * 0.5 ms per map, at least 50 maps), so an external trace script stops right after. */
     {
         static int triggered;
         const char *trigger = getenv("ORBIS_TRACE_TRIGGER");

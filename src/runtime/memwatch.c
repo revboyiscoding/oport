@@ -5,6 +5,7 @@
 #include "memwatch.h"
 #include "memmap_log.h"
 #include "runtime.h"
+#include "common/file_util.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -108,7 +109,7 @@ static volatile LONG s_cut;
 /* One report at a time (periodic thread and exit). */
 static SRWLOCK s_report_lock = SRWLOCK_INIT;
 /* The TSV file the report writes. */
-static char s_path[MAX_PATH];
+static char s_path[1100];
 /* When the watcher started (report heading). */
 static DWORD s_start_ms;
 static INIT_ONCE s_init_once = INIT_ONCE_STATIC_INIT;
@@ -427,8 +428,9 @@ static void mw_exit(void)
     memwatch_report();
 }
 
-/* Allocates the table, picks the file (ORBIS_MEMWATCH_FILE, default memwatch.tsv) and starts the
- * report thread and the exit report. The watcher stays off when the table cannot be allocated. */
+/* Allocates the table, picks the file (ORBIS_MEMWATCH_FILE, default <logs>/memwatch.tsv) and
+ * starts the report thread and the exit report. The watcher stays off when the table cannot be
+ * allocated. */
 static void mw_init(void)
 {
     s_table = (MwBlock *)VirtualAlloc(NULL, sizeof(MwBlock) * (size_t)MW_TABLE_SIZE,
@@ -438,7 +440,13 @@ static void mw_init(void)
         return;
     }
     const char *path = getenv("ORBIS_MEMWATCH_FILE");
-    snprintf(s_path, sizeof(s_path), "%s", path && *path ? path : "memwatch.tsv");
+    if (path && *path) {
+        snprintf(s_path, sizeof(s_path), "%s", path);
+    } else {
+        const char *logs_dir = orbis_logs_dir();
+        orbis_ensure_dir(logs_dir);
+        snprintf(s_path, sizeof(s_path), "%s\\memwatch.tsv", logs_dir);
+    }
     s_start_ms = GetTickCount();
     atexit(mw_exit);
     CreateThread(NULL, 0, mw_thread, NULL, 0, NULL);

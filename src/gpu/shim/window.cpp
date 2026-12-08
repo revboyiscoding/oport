@@ -27,7 +27,7 @@ void ToggleMousePause()
 }
 
 /* spartanport: the display the window opens on. ORBIS_MONITOR is an index into SDL_GetDisplays()
- * (the same order a launcher's list would use); absent or empty means the primary display. An
+ * (in SDL_GetDisplays() order); absent or empty means the primary display. An
  * invalid, negative or out-of-range value falls back to the primary with a diagnostic.
  * SDL_WINDOWPOS_CENTERED is SDL_WINDOWPOS_CENTERED_DISPLAY(0), so the primary stays the safe
  * default on every path. */
@@ -62,8 +62,8 @@ static SDL_DisplayID MonitorDisplay()
     return chosen;
 }
 
-/* spartanport: a window opens at the render resolution chosen in the launcher (or the in-game
- * menu), fitted to the chosen display's usable area (with room for the title bar); one too large
+/* a window opens at the configured render resolution, fitted to the chosen display's usable
+ * area (with room for the title bar); one too large opens maximized, restoring to that size shrunk
  * opens maximized, restoring to that size shrunk to fit. The picture is scaled to the window either
  * way. True when shrunk. */
 static bool StartSize(s32 &width, s32 &height, SDL_DisplayID display)
@@ -118,7 +118,7 @@ static WindowSystemInfo ReadWindowSystemInfo(SDL_Window *window, const char *dri
 /* Opens the window on the chosen display at its start size, resizable, maximized when too large.
  * Gamepads are sampled by the pad library (pad.c); their events are pumped here with the window's.
  * spartanport: the window gets the game's own icon (ORBIS_WINDOW_ICON: sce_sys/icon0.png as a BMP,
- * SDL's built-in format); ORBIS_FULLSCREEN=1 (older launchers) still asks
+ * SDL's built-in format); ORBIS_FULLSCREEN=1 (legacy env override) still asks
  * for borderless fullscreen; the system cursor is hidden while the game runs. */
 WindowSDL::WindowSDL(s32 width_, s32 height_, const char *title) : width{width_}, height{height_}
 {

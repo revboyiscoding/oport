@@ -33,6 +33,8 @@
 #include "core/platform.h"
 #include "video_core/amdgpu/liverpool.h"
 extern "C" void memmap_note_gpu_label(uint64_t addr, uint64_t length);
+extern "C" const char* orbis_logs_dir(void);
+extern "C" void orbis_ensure_dir(const char* path);
 extern "C" void orbis_start_thread_cpu_log(void); // orbis_perf_stats.cpp
 #include "orbis_write_log.h"
 #include "video_core/amdgpu/pm4_cmds.h"
@@ -3127,7 +3129,7 @@ void NoteFrameMapDraw(const R& regs, u32 first_index) {
 
 // orbisport (diagnostic, off by default): ORBIS_PM4_DUMP=<seconds> writes the graphics PM4 stream
 // of ORBIS_PM4_DUMP_FRAMES frames (default 3; flip to flip, nested IBs inline, as parsed by the GPU
-// command thread) to logs\pm4_dump_<seconds>s.bin, starting at the first flip after <seconds>.
+// command thread) to pm4_dump_<seconds>s.bin in the logs folder, starting at the first flip after <seconds>.
 // Record: u32 tag 0x34504D50 ('PMP4'), u32 depth (0xFFFFFFFF = flip marker), u64 guest address of
 // the packet, u32 dwords, then the dwords.
 namespace Pm4Dump {
@@ -3231,8 +3233,10 @@ void OnFlip() {
         return;
     }
     g_state.store(2, std::memory_order_relaxed);
-    char path[128];
-    std::snprintf(path, sizeof(path), "logs\\pm4_dump_%.0fs.bin", g_delay_s);
+    const char* logs_dir = orbis_logs_dir();
+    orbis_ensure_dir(logs_dir);
+    char path[1100];
+    std::snprintf(path, sizeof(path), "%s\\pm4_dump_%.0fs.bin", logs_dir, g_delay_s);
     if (FILE* f = std::fopen(path, "wb")) {
         std::fwrite(g_buf.data(), sizeof(u32), g_buf.size(), f);
         std::fclose(f);
@@ -4476,7 +4480,7 @@ Liverpool::Task Liverpool::ProcessCompute(std::span<const u32> acb, u32 vqid) {
 
     auto base_addr = reinterpret_cast<VAddr>(acb.data());
     size_t acb_size = acb.size_bytes();
-    // orbisport (2026-11-05, ORBIS_ASC_PIPE=1; off by default, on in TLOU's play.bat): compute
+    // orbisport (2026-11-05, ORBIS_ASC_PIPE=1; off by default, enabled per game profile): compute
     // packets that cannot touch what the recording thread works on pass without draining it, and
     // ReleaseMem runs in order on the recording thread. TLOU with the draw pipe: ~40,000 compute
     // drains/s (ReleaseMem after nearly every dispatch), stage A waiting 42-49% in gameplay ->

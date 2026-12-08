@@ -10,6 +10,7 @@ std::atomic<bool> g_whatif_active{false};
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <time.h>
 #ifdef _WIN32
 #include <windows.h>
@@ -26,6 +27,9 @@ extern "C" void runtime_report_read_fault_sites(void);
 extern "C" void runtime_report_fault_sites(void);
 extern "C" void runtime_file_read_stats(uint64_t out[3]); // libkernel/file.c: ns, bytes, count
 extern "C" uint64_t runtime_threads_created(void);       // libkernel/thread.c
+extern "C" const char* orbis_logs_dir(void);
+extern "C" void orbis_ensure_dir(const char* path);
+extern "C" const char* orbis_title_id(void);
 #include "orbis_toggles.h"
 #include "orbis_settings.h"
 #include "orbis_graphics.h"
@@ -691,7 +695,7 @@ void VideoOutDriver::Flip(const Request& req) {
                         frames ? double(OrbisStats::reduced_draws.exchange(0)) / frames : 0.0,
                         frames ? double(OrbisStats::scene_draws.exchange(0)) / frames : 0.0);
             const u64 nested_wb = OrbisStats::nested_wb_faults.exchange(0, std::memory_order_relaxed);
-            std::printf("Nested write-back faults (5 s): %llu\n", static_cast<unsigned long long>(nested_wb)); { const unsigned long long v_vo = OrbisStats::wr_vo.exchange(0), v_hit = OrbisStats::wr_pending_hit.exchange(0), v_spin = OrbisStats::wr_spin.exchange(0), v_tot = OrbisStats::sync_waitregmem.exchange(0); std::printf("WaitRegMem paths (5 s): vo %llu, pending_hit %llu, spin %llu, total %llu\n", v_vo, v_hit, v_spin, v_tot); static FILE* wf = nullptr; if (!wf) wf = std::fopen("logs/daysgone/wr_paths.txt", "a"); if (wf) { std::fprintf(wf, "vo %llu pending_hit %llu spin %llu drains %llu total %llu\n", v_vo, v_hit, v_spin, (unsigned long long)OrbisStats::wr_spin_drains.exchange(0), v_tot); std::fflush(wf); } }
+            std::printf("Nested write-back faults (5 s): %llu\n", static_cast<unsigned long long>(nested_wb)); { const unsigned long long v_vo = OrbisStats::wr_vo.exchange(0), v_hit = OrbisStats::wr_pending_hit.exchange(0), v_spin = OrbisStats::wr_spin.exchange(0), v_tot = OrbisStats::sync_waitregmem.exchange(0); std::printf("WaitRegMem paths (5 s): vo %llu, pending_hit %llu, spin %llu, total %llu\n", v_vo, v_hit, v_spin, v_tot); static FILE* wf = nullptr; if (!wf) { const char* tid = orbis_title_id(); const char* game = (tid && tid[0] && std::strcmp(tid, "UNKNOWN") != 0) ? tid : "unknown"; char dir[1100], wpath[1200]; std::snprintf(dir, sizeof(dir), "%s\\%s", orbis_logs_dir(), game); orbis_ensure_dir(dir); std::snprintf(wpath, sizeof(wpath), "%s\\wr_paths.txt", dir); wf = std::fopen(wpath, "a"); } if (wf) { std::fprintf(wf, "vo %llu pending_hit %llu spin %llu drains %llu total %llu\n", v_vo, v_hit, v_spin, (unsigned long long)OrbisStats::wr_spin_drains.exchange(0), v_tot); std::fflush(wf); } }
             presenter->GetRasterizer().GetPipelineCache().ReportCompilerStats();
             Vulkan::WaitDiagnostics::Report();
             runtime_report_read_fault_sites();
@@ -857,7 +861,7 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
 
     // spartanport: frame limit (see EmulatorSettings::GetFrameLimit). A request waits in the queue
     // until its slot; slots advance by one period (no drift) but never lag behind by more.
-    // spartanport: the in-game menu changes the limit and the engine rate live (OrbisSettings::fps_limit,
+    // spartanport: settings control the limit and the engine rate (OrbisSettings::fps_limit,
     // engine_fps); the uncapped presets keep their fixed limit, still capped by the engine rate.
     // ORBIS_FPS_LIMIT (measurements) is used as given.
     const bool measured_limit = std::getenv("ORBIS_FPS_LIMIT") != nullptr;

@@ -88,8 +88,7 @@ public:
 
     void SetHDR(bool hdr);
 
-    /// spartanport: VSync from the in-game menu (OrbisSettings::vsync); recreates the swapchain when it
-    /// changed. Present thread only.
+    /// spartanport: VSync from OrbisSettings::vsync; recreates the swapchain when changed. Present thread only.
     void UpdateVsync();
 
     bool GetHDR() const {

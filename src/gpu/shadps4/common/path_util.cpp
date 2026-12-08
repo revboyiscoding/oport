@@ -4,6 +4,7 @@
 #include <fstream>
 #include <unordered_map>
 #include "common/logging/log.h"
+extern "C" const char* orbis_logs_dir(void);
 #include "common/path_util.h"
 #include "common/scope_exit.h"
 #include "common/types.h"
@@ -132,7 +133,9 @@ static auto UserPaths = [] {
     };
 
     create_path(PathType::UserDir, user_dir);
-    create_path(PathType::LogDir, user_dir / LOG_DIR);
+    std::filesystem::path logs_dir(orbis_logs_dir());
+    std::filesystem::create_directories(logs_dir);
+    paths.insert_or_assign(PathType::LogDir, logs_dir);
     create_path(PathType::ScreenshotsDir, user_dir / SCREENSHOTS_DIR);
     create_path(PathType::ShaderDir, user_dir / SHADER_DIR);
     create_path(PathType::GameDataDir, user_dir / GAMEDATA_DIR);

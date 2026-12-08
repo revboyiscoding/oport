@@ -100,11 +100,11 @@ inline int ParseDisplayMode(std::string_view text)
 {
     return IndexOf(DisplayModeKeys, text, Windowed);
 }
-/// The primary display, the default when the launcher saved no monitor choice. -1 keeps it distinct
+/// The primary display, the default when startup config sets no monitor choice. -1 keeps it distinct
 /// from an explicit index 0, which names the first display SDL3 lists even when it is not the primary.
 inline constexpr int PrimaryMonitor = -1;
 /// The display the window opens on: an index into the list window.cpp reads from SDL3, or
-/// PrimaryMonitor. The value comes from the launcher (ORBIS_MONITOR), so it is untrusted text:
+/// PrimaryMonitor. The value comes from startup config (ORBIS_MONITOR), so it is untrusted text:
 /// empty, negative, non-numeric or too large for an int falls back to PrimaryMonitor.
 inline int ParseMonitor(std::string_view text)
 {

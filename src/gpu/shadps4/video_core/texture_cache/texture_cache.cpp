@@ -30,6 +30,7 @@
 #include "video_core/texture_cache/host_compatibility.h"
 #include "video_core/texture_cache/texture_cache.h"
 extern "C" void memmap_note_gpu_texture(uint64_t addr, uint64_t length);
+extern "C" const char* orbis_logs_dir(void);
 #include "../../../../runtime/memwatch.h"
 #include <vulkan/vulkan_format_traits.hpp>
 #include "video_core/texture_cache/tile_manager.h"
@@ -872,10 +873,11 @@ void TextureCache::DiagDumpImage(ImageId image_id, const char* tag) {
     download.Invalidate();
     static int sequence = 0;
     const char* dir = std::getenv("ORBIS_DIAG_DIR");
-    const char* dir_path = dir && *dir ? dir : "out/diag";
+    const std::string fallback_dir = (std::filesystem::path(orbis_logs_dir()) / "diag").string();
+    const char* dir_path = dir && *dir ? dir : fallback_dir.c_str();
     std::error_code ec;
     std::filesystem::create_directories(dir_path, ec);
-    char path[512];
+    char path[1100];
     std::snprintf(path, sizeof(path), "%s/%03d_%s_%llx_%ux%u_p%u_b%u_f%d.raw", dir_path, sequence++, tag,
                   static_cast<unsigned long long>(image.info.guest_address), image.info.size.width,
                   image.info.size.height, image.info.pitch, bytes_per_pixel,
@@ -1313,7 +1315,7 @@ std::tuple<ImageId, int, int> TextureCache::ResolveOverlap(const ImageInfo& imag
             const std::string_view numeric = vk::componentNumericFormat(format, 0);
             return numeric == "UINT" || numeric == "SINT";
         };
-        // Launcher: Performance, "Fast screen effects" (ORBIS_PARTIAL_HEIGHT_VIEWS=0 turns it off).
+        // Config: "Fast screen effects" (ORBIS_PARTIAL_HEIGHT_VIEWS=0 turns it off).
         static const bool partial_views_enabled = [] {
             const char* value = std::getenv("ORBIS_PARTIAL_HEIGHT_VIEWS");
             return !value || value[0] != '0';

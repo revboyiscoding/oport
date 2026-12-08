@@ -9,7 +9,7 @@
 #include "memmap_log.h"
 #include "debug_util.h"
 #include "runtime.h"
-#include <direct.h>
+#include "common/file_util.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -149,7 +149,7 @@ static uint64_t s_start_time_ms = 0;
 /* Part A TSV (level 2). */
 static FILE *s_memmap_file = NULL;
 /* logs\<title> */
-static char s_log_dir[MAX_PATH] = {0};
+static char s_log_dir[1100] = {0};
 /* Every record of the run, in creation order. */
 static MemRecord *s_records = NULL;
 static size_t s_record_count = 0;
@@ -198,22 +198,6 @@ static void get_thread_name_str(char *out, size_t size)
         snprintf(tl_name, sizeof(tl_name), "%lu", (unsigned long)pthread_self());
     snprintf(out, size, "%s", tl_name);
 #endif
-}
-
-/* Creates `path` and every folder above it. */
-static void ensure_dir(const char *path)
-{
-    char temp[MAX_PATH];
-    snprintf(temp, sizeof(temp), "%s", path);
-    for (char *p = temp + 1; *p; ++p) {
-        if (*p == '/' || *p == '\\') {
-            char c = *p;
-            *p = '\0';
-            _mkdir(temp);
-            *p = c;
-        }
-    }
-    _mkdir(temp);
 }
 
 /* "yyyymmdd_hhmmss" of the local time. */
@@ -311,51 +295,14 @@ static void allocate_tables(void)
 #endif
 }
 
-/* The game's folder under logs\: its title id; Days Gone (CUSA08966), an unknown title or none:
- * "daysgone". */
+/* The game's folder under logs\: its title id, or "unknown" when none is known. */
 static void game_dir_name(char *out, size_t size)
 {
     const char *title_id = orbis_title_id();
-    if (title_id && title_id[0] && strcmp(title_id, "UNKNOWN") != 0 &&
-        strcmp(title_id, "CUSA08966") != 0)
+    if (title_id && title_id[0] && strcmp(title_id, "UNKNOWN") != 0)
         snprintf(out, size, "%s", title_id);
     else
-        snprintf(out, size, "daysgone");
-}
-
-/* The folder that holds logs\: the current folder when it has one, else the exe's folder, or one
- * or two levels up when logs\ is there (old layout out-a1\..\logs; since 2026-11-15
- * build\out-a1\..\..\logs). */
-static void find_base_dir(char *base_dir, size_t size)
-{
-#ifdef _WIN32
-    DWORD attr = GetFileAttributesA("logs");
-    if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY)) {
-        snprintf(base_dir, size, ".");
-        return;
-    }
-    GetModuleFileNameA(NULL, base_dir, (DWORD)size);
-    char *slash = strrchr(base_dir, '\\');
-    if (!slash)
-        return;
-    *slash = 0;
-    char parent_logs[MAX_PATH];
-    for (int up = 1; up <= 2; ++up) {
-        snprintf(parent_logs, sizeof(parent_logs), up == 1 ? "%s\\..\\logs" : "%s\\..\\..\\logs",
-                 base_dir);
-        DWORD pattr = GetFileAttributesA(parent_logs);
-        if (pattr != INVALID_FILE_ATTRIBUTES && (pattr & FILE_ATTRIBUTE_DIRECTORY)) {
-            for (int k = 0; k < up; ++k) {
-                slash = strrchr(base_dir, '\\');
-                if (slash)
-                    *slash = 0;
-            }
-            return;
-        }
-    }
-#else
-    snprintf(base_dir, size, ".");
-#endif
+        snprintf(out, size, "unknown");
 }
 
 /* Level 2: opens memmap_<time>.tsv (Part A, one row per call) with its heading. */
@@ -380,11 +327,10 @@ static void memmap_log_init_internal(void)
     s_initialized = 1;
     s_start_time_ms = get_current_time_ms();
     allocate_tables();
-    char game_dir[64], base_dir[MAX_PATH];
+    char game_dir[64];
     game_dir_name(game_dir, sizeof(game_dir));
-    find_base_dir(base_dir, sizeof(base_dir));
-    snprintf(s_log_dir, sizeof(s_log_dir), "%s\\logs\\%s", base_dir, game_dir);
-    ensure_dir(s_log_dir);
+    snprintf(s_log_dir, sizeof(s_log_dir), "%s\\%s", orbis_logs_dir(), game_dir);
+    orbis_ensure_dir(s_log_dir);
     if (memmap_log_is_enabled() >= 2)
         open_call_log();
     atexit(memmap_log_exit);

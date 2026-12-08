@@ -1171,8 +1171,8 @@ static ORBIS_ABI int32_t ime_term(void)
 /* ---- Trophies: unlocks are kept on disk and reported back to the game ----
  * The count of trophies and their icons (TROP000.PNG, TROP001.PNG...) come from the game's
  * own sce_sys/trophy/trophy00.trp. The unlocked set is saved in <user dir>/trophies.dat
- * (user dir: ORBIS_USER_DIR, or "user"). The texts come from <user dir>/trophy_texts.txt (written by the
- * launcher in its language) or, without it, from a hand-made trophy_names.txt. */
+ * (user dir: ORBIS_USER_DIR, or "user"). The texts come from <user dir>/trophy_texts.txt (optional
+ * locale override) or, without it, from a hand-made trophy_names.txt. */
 /* The most trophies, and the already-unlocked error. */
 #define TROPHY_MAX              128
 #define TROPHY_ALREADY_UNLOCKED ((int32_t)0x80551609)
@@ -1238,7 +1238,7 @@ static int trophy_icon(int32_t id, const unsigned char **png, uint64_t *size)
     }
     return 0;
 }
-/* Texts: <user dir>/trophy_texts.txt (the launcher writes it in its language on every start) or, when
+/* Texts: <user dir>/trophy_texts.txt (optional localized text file) or, when
  * there is none, <user dir>/trophy_names.txt. One "ID=Name | Description" per line (the description is
  * optional), "@label=text" for the labels of the notice and of the trophy list, # starts a comment. */
 static const char *const trophy_label_keys[9] = {"heading",     "notice",  "unlocked",

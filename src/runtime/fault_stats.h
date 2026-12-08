@@ -30,7 +30,7 @@ void fault_stats_note_write_fault(EXCEPTION_POINTERS *info, uint64_t fault_addr)
  * (printed every 5 s) and, for reads, read fault sites. */
 void fault_stats_note_resolved(EXCEPTION_POINTERS *info, LONGLONG ticks);
 
-/* ORBIS_FAULT_DUMP: once, the range to logs/fault_dump.bin (several threads may fault at once). */
+/* ORBIS_FAULT_DUMP: once, writes the range to fault_dump.bin in the logs folder. */
 void fault_stats_fault_dump(const CONTEXT *c);
 
 /* A fatal fault: the watched-writes report, skipped when its lock is busy (the handler may have

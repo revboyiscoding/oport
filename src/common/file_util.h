@@ -29,4 +29,11 @@ const char *file_read_error(FileReadStatus status);
 /* 1 when `path` names a file that can be opened for reading. */
 int file_exists(const char *path);
 
+/* Creates `path` and every missing parent directory. */
+void orbis_ensure_dir(const char *path);
+
+/* Resolved `logs` directory inside the active working tree (or beside the standalone
+ * executable), created if missing. */
+const char *orbis_logs_dir(void);
+
 #endif

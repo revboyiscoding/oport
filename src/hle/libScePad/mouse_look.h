@@ -12,11 +12,11 @@
  * mouse no longer drives the emulated stick (mouse_look_owned()); when the hook stops (the game
  * left the mode it hooks), the stick emulation takes over again after MOUSE_LOOK_HOLD_MS.
  *
- * General settings (per game: set them in that game's launcher, e.g. play.bat):
+ * General settings (per game: configure in the game profile or environment):
  *   ORBIS_MOUSE_LOOK_SCALE=<f>     multiplies every game's own radians-per-pixel (default 1)
  *   ORBIS_MOUSE_LOOK_INVERT_X=1    turn the other way left / right
  *   ORBIS_MOUSE_LOOK_INVERT_Y=1    turn the other way up / down
- * The overlay menu's mouse sensitivity (percent) applies too, as for the stick emulation. */
+ * The configured mouse sensitivity (percent) applies too, as for the stick emulation. */
 #ifndef ORBISPORT_MOUSE_LOOK_H
 #define ORBISPORT_MOUSE_LOOK_H
 

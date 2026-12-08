@@ -8,6 +8,7 @@
 #include "fault_stats.h"
 #include "debug_util.h"
 #include "runtime.h"
+#include "common/file_util.h"
 #include "gpu/orbisgpu.h"
 #include "runtime/cpu_signals.h"
 
@@ -824,14 +825,18 @@ void fault_stats_fault_dump(const CONTEXT *c)
     if (InterlockedExchange(&dumped, 1) != 0 ||
         !debug_readable((const void *)(uintptr_t)a, (size_t)n))
         return;
-    FILE *f = fopen("logs/fault_dump.bin", "wb");
+    const char *logs_dir = orbis_logs_dir();
+    orbis_ensure_dir(logs_dir);
+    char dump_path[1100];
+    snprintf(dump_path, sizeof(dump_path), "%s\\fault_dump.bin", logs_dir);
+    FILE *f = fopen(dump_path, "wb");
     if (f) {
         fwrite((const void *)(uintptr_t)a, 1, (size_t)n, f);
         fclose(f);
     }
-    printf("ORBIS_FAULT_DUMP 0x%llx, 0x%llx bytes written to logs/fault_dump.bin (thread "
+    printf("ORBIS_FAULT_DUMP 0x%llx, 0x%llx bytes written to %s (thread "
            "%lu, rcx 0x%llx)\n",
-           (unsigned long long)a, (unsigned long long)n, GetCurrentThreadId(),
+           (unsigned long long)a, (unsigned long long)n, dump_path, GetCurrentThreadId(),
            (unsigned long long)c->Rcx);
 }
 

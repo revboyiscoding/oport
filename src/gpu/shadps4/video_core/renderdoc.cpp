@@ -7,6 +7,9 @@
 #include "core/emulator_settings.h"
 #include "video_core/renderdoc.h"
 
+extern "C" const char* orbis_logs_dir(void);
+extern "C" const char* orbis_title_id(void);
+
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -134,8 +137,8 @@ void LoadRenderDoc() {
         rdoc_api->SetCaptureKeys(nullptr, 0);
         rdoc_api->UnloadCrashHandler();
 
-        // Capture template: logs/daysgone/rdoc/CUSA08966_YYYYMMDD_HHMMSS
-        std::filesystem::path rdoc_dir = "logs/daysgone/rdoc";
+        // Capture template: <logs>/rdoc/<title>_YYYYMMDD_HHMMSS
+        std::filesystem::path rdoc_dir = std::filesystem::path(orbis_logs_dir()) / "rdoc";
         std::error_code ec;
         std::filesystem::create_directories(rdoc_dir, ec);
 
@@ -149,8 +152,10 @@ void LoadRenderDoc() {
         char time_str[32] = {};
         std::strftime(time_str, sizeof(time_str), "%Y%m%d_%H%M%S", &tm_buf);
 
-        std::string template_path =
-            (rdoc_dir / ("CUSA08966_" + std::string(time_str))).generic_string();
+        const char* title = orbis_title_id();
+        const std::string prefix =
+            (title && title[0] && std::string_view(title) != "UNKNOWN") ? title : "capture";
+        std::string template_path = (rdoc_dir / (prefix + "_" + std::string(time_str))).generic_string();
         rdoc_api->SetCaptureFilePathTemplate(template_path.c_str());
 
         std::printf("RenderDoc: loaded successfully, capture directory %s (template %s)\n",

@@ -484,8 +484,8 @@ private:
         const char* value = std::getenv("ORBIS_READBACK_TINY");
         return value && value[0] == '1';
     }();
-    /// orbisport (2026-11-15) ORBIS_READBACK_IMAGE_DIMS=<w>x<h>[,<w>x<h>...] (set per game in its
-    /// launcher): copy back linear render targets / storage images of exactly these sizes, for
+    /// orbisport (2026-11-15) ORBIS_READBACK_IMAGE_DIMS=<w>x<h>[,<w>x<h>...] (set per game
+    /// profile): copy back linear render targets / storage images of exactly these sizes, for
     /// GPU-built images the CPU reads (Ghost of Tsushima's 480x270 Hi-Z depth pyramid, read by its
     /// CPU occlusion culling: with it missing the katana was never drawn in the main view).
     /// A targeted ORBIS_READBACK_LINEAR=1 (every linear image: ~43 -> 29 FPS in GoT's menu).

@@ -698,7 +698,7 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
     }
     expected_ratio = static_cast<float>(image_size.width) / static_cast<float>(image_size.height);
 
-    // spartanport: FSR 1, RCAS and its strength come from the in-game menu, every frame.
+    // spartanport: FSR 1, RCAS and its strength come from OrbisSettings every frame.
     const auto& graphics = OrbisSettings::Get();
     fsr_settings.enable = graphics.fsr1;
     fsr_settings.use_rcas = graphics.rcas;
@@ -757,7 +757,7 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
     // bottleneck it finishes frames at an even rate; without this bound the command thread ran
     // ahead and then blocked wherever a resource ran out, so flips (and the guest's frame
     // timing) came in bursts: 12.5/25 ms alternation at 80 FPS. 0 turns it off.
-    // The in-game menu changes it live (OrbisSettings::frames_queued; ORBIS_FRAMES_AHEAD at start).
+    // Configured via OrbisSettings::frames_queued / ORBIS_FRAMES_AHEAD at start.
     const u32 frames_ahead = u32(std::max(0, OrbisSettings::Get().frames_queued.load()));
     if (!frames_ahead) {
         recent_frame_ticks.clear();
@@ -1088,7 +1088,7 @@ void Presenter::Present(Frame* frame, bool is_reusing_frame, bool is_game_frame)
         if (VideoCore::ConsumeGameOnlyScreenshotRequests() != 0 || scripted_shot) {
             CaptureScreenshot(instance, scheduler, cmdbuf, *frame);
         }
-        // spartanport: the settings menu / FPS counter over the frame, at display resolution.
+        // spartanport: HUD overlay and dialogs drawn over the frame, at display resolution.
         const bool overlay = OrbisOverlay::Visible();
         const std::array post_barriers{
             vk::ImageMemoryBarrier{

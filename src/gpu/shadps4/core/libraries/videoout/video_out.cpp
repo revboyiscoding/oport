@@ -145,7 +145,7 @@ s32 PS4_SYSV_ABI sceVideoOutSetFlipRate(s32 handle, s32 rate) {
     LOG_TRACE(Lib_VideoOut, "called");
     // orbisport (2026-11-14): ORBIS_FLIP_RATE=<n> replaces the rate the game asks for (0 = every
     // vblank, i.e. 60 FPS at 60 Hz; 1 = 30; 2 = 20). For testing a game above its own cap; the game
-    // may assume its rate for timing, so this is per game (its launcher), not a default.
+    // may assume its rate for timing, so this is configured per game profile, not a default.
     static const int forced = [] {
         const char* e = std::getenv("ORBIS_FLIP_RATE");
         return e && *e ? std::atoi(e) : -1;

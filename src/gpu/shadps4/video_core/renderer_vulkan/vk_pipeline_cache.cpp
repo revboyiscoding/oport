@@ -560,7 +560,7 @@ PipelineCache::PipelineCache(const Instance& instance_, Scheduler& scheduler_,
     ASSERT_MSG(cache_result == vk::Result::eSuccess, "Failed to create pipeline cache: {}",
                vk::to_string(cache_result));
     pipeline_cache = std::move(cache);
-    // spartanport: the compiler threads always exist; the in-game menu switches async compilation live
+    // spartanport: the compiler threads always exist; settings control async compilation
     // (OrbisSettings::async_shaders, ORBIS_ASYNC_SHADERS at start).
     {
         const auto count = std::clamp(OrbisThreads::Available() / 2, 1u, 6u);

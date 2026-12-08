@@ -78,22 +78,22 @@ int orbisgpu_choice_poll(void);
 int orbisgpu_choice_confirm(const char *title, const char *const *items, int count, int focus,
                             const unsigned char *png, uint64_t size, const char *caption,
                             const char *unavailable);
-/* 1 while the in-game settings menu is open: the game's pad input is held neutral. */
+/* 1 while the overlay captures UI input (e.g. dialogs or trophy view): pad input is held neutral. */
 int orbisgpu_overlay_captures_input(void);
-/* Controller vibration strength set in the menu, 0 (off) to 100 (the game's own). */
+/* Controller vibration strength from settings, 0 (off) to 100 (the game's own). */
 int orbisgpu_vibration_percent(void);
 /* R3 + L1 + R1 (pad) or F9: the next engine frame rate (60, 100, 120, 144, 180, 240), applied live. */
 void orbisgpu_engine_fps_cycle(void);
 /* The video decoder handed the game a picture: a cutscene is on screen (the presenter draws
  * black bars outside its 16:9 picture when the render resolution is not 16:9). */
 void orbisgpu_movie_picture(void);
-/* Mouse movement in px that counts as one step of a stick prompt, set in the menu. */
+/* Mouse movement in px that counts as one step of a stick prompt, from settings. */
 int orbisgpu_mouse_prompt_distance(void);
 /* The pause key (touchpad right) was pressed: it lets go of the mouse lock, or takes it back. */
 void orbisgpu_mouse_pause_key(void);
-/* L2 aim with the mouse, set in the menu: 0 relative (follows movement), 1 absolute. */
+/* L2 aim with the mouse, from settings: 0 relative (follows movement), 1 absolute. */
 int orbisgpu_mouse_aim_style(void);
-/* L2 aim sensitivity in percent (10 to 200), set in the menu. */
+/* L2 aim sensitivity in percent (10 to 200), from settings. */
 int orbisgpu_mouse_aim_sensitivity(void);
 /* Number of symbols registered by the vendored libraries (diagnostics). */
 unsigned orbisgpu_symbol_count(void);

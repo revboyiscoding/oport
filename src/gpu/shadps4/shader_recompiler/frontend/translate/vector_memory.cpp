@@ -247,7 +247,7 @@ void Translator::BUFFER_LOAD(u32 num_dwords, bool is_inst_typed, bool is_buffer_
     // matrices this way; taken as a buffer offset the address was dropped (ps d26a5b80 read the
     // same four dwords for all three matrix rows) and the shadow lookups landed in lit texels.
     // The loads go through the direct memory path (ReadConst with a computed address), which
-    // needs ORBIS_DIRECT_MEMORY_ACCESS=1 (play.bat default): without it EmitReadConst reads
+    // needs ORBIS_DIRECT_MEMORY_ACCESS=1 (set per game profile): without it EmitReadConst reads
     // flat buffer slot 0.
     if (mubuf.addr64 && !buffer_info.typed && scalar_width == 32) {
         const IR::U64 vaddr64{ir.PackUint2x32(

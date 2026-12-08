@@ -1015,7 +1015,7 @@ void PatchImageArgs(IR::Inst& inst, Info& info) {
 // fixed offsets f(k) + j (flattened and bound like any other buffer) and the index
 // x == k ? index : out of range (robustBufferAccess2 drops it). Other uses of the dynamic reads
 // (the shader's own num_records guard) become a select over the N fixed reads. N comes from
-// ORBIS_DYNAMIC_VSHARP_UNROLL (0 = off; GoT's launcher sets 5: its tile classifier cs a4f19a
+// ORBIS_DYNAMIC_VSHARP_UNROLL (0 = off; Ghost of Tsushima's profile sets 5: its tile classifier cs a4f19a
 // keeps five per-category list V#s at table dwords 8..27, built by eboot 0x648b20).
 namespace {
 

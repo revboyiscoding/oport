@@ -4,7 +4,7 @@
 /* Sampling profiler (ORBIS_PROFILE=1): about once a millisecond every thread of the process that ran
  * since its last sample is briefly suspended and its instruction pointer recorded (and, for threads
  * named in ORBIS_PROFILE_STACKS, a few return addresses). At the end of the run the samples are
- * written to profile.txt next to the user folder with module names, offsets and thread names;
+ * written to profile.txt in the logs folder with module names, offsets and thread names;
  * looked up against the modules' symbols, they give the hottest functions per thread. Nothing
  * allocates while a thread is suspended (it could hold the heap lock). */
 #include <stdio.h>
@@ -15,6 +15,7 @@
 #include <timeapi.h>
 #include "runtime.h"
 #include "debug_util.h"
+#include "common/file_util.h"
 
 /* Threads followed. */
 #define MAX_THREADS 256
@@ -285,8 +286,10 @@ void profiler_dump(void)
     running = 0;
     Sleep(5);
     LONG n = sample_count < (LONG)MAX_SAMPLES ? sample_count : (LONG)MAX_SAMPLES;
+    const char *logs_dir = orbis_logs_dir();
+    orbis_ensure_dir(logs_dir);
     char path[1100];
-    snprintf(path, sizeof(path), "%s\\..\\profile.txt", runtime_file_user_dir());
+    snprintf(path, sizeof(path), "%s\\profile.txt", logs_dir);
     FILE *f = fopen(path, "w");
     if (!f) {
         printf("Profiler: cannot write %s\n", path);

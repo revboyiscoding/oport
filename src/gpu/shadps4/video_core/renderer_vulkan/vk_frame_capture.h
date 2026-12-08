@@ -51,9 +51,9 @@ public:
     static void Buffer(u64 stage_hash, u32 slot, VAddr address, const void* data, u64 size);
     static void Note(const char* text);
 
-    /// In-game menu: records the next full frame (as the trigger file does).
+    /// Records the next full frame (as the trigger file does).
     static void Request();
-    /// What the last request did, for the menu: empty, "Capturing...", the file or an error.
+    /// Result of the last capture request: empty, "Capturing...", the file path, or an error.
     static std::string LastResult();
 
 private:

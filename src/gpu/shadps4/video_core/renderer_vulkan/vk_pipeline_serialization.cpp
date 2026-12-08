@@ -1188,7 +1188,7 @@ void PipelineCache::WarmUp(const std::function<void(u32, u32)>& progress) {
 void PipelineCache::StartOnDemand() {
     const bool compatible = CheckCacheProfile();
     auto& db = Storage::DataBase::Instance();
-    // Launcher: "Reuse compiled shaders from disk" (ORBIS_DISK_SHADERS), on by default.
+    // Config: "Reuse compiled shaders from disk" (ORBIS_DISK_SHADERS), on by default.
     const bool disk_on = EmulatorSettingsImpl::Flag("ORBIS_DISK_SHADERS", true) &&
                          !OrbisToggle::Disabled(OrbisToggle::DiskShaders);
     if (db.IsOpened() && db.ConcurrentReads() && !disk_on) {
@@ -1211,7 +1211,7 @@ void PipelineCache::StartOnDemand() {
             std::printf("Pipeline startup: shader store rebuilt for on-demand reads\n");
         } else {
             IndexDiskShaders();
-            // Launcher: "Read the shader cache into memory at start" (ORBIS_SHADER_PREFETCH).
+            // Config: "Read the shader cache into memory at start" (ORBIS_SHADER_PREFETCH).
             if (EmulatorSettingsImpl::Flag("ORBIS_SHADER_PREFETCH", true)) {
                 StartDiskPrefetch();
             }
