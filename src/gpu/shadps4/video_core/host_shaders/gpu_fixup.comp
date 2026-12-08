@@ -1,0 +1,169 @@
+// SPDX-FileCopyrightText: Copyright 2026 OrbisPort contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#version 460
+#extension GL_ARB_gpu_shader_int64 : require
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_scalar_block_layout : require
+
+layout(local_size_x = 64) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 4) buffer U32Ref {
+    uint v;
+};
+
+struct FixupTask {
+    uint first_op;
+    uint op_count;
+};
+
+struct FixupOp {
+    uint cmd;     // bits 0..7: opcode, 8..9: dst, 10..11: srcA, 12..13: srcB
+    uint imm;     // immediate u32 / f32 bits
+    uint addr_lo; // VkDeviceAddress low 32 bits
+    uint addr_hi; // VkDeviceAddress high 32 bits
+};
+
+layout(set = 0, binding = 0, scalar) readonly buffer TaskBuf {
+    FixupTask tasks[];
+};
+
+layout(set = 0, binding = 1, scalar) readonly buffer OpBuf {
+    FixupOp ops[];
+};
+
+layout(push_constant) uniform PushConstants {
+    uint task_offset;
+    uint task_count;
+} pc;
+
+const uint OP_LOAD_U32      = 1u;
+const uint OP_LOAD_IMM      = 2u;
+const uint OP_ADD_U32       = 3u;
+const uint OP_ADDI_U32      = 4u;
+const uint OP_SUB_U32       = 5u;
+const uint OP_SAT_SUB_U32   = 6u;
+const uint OP_MUL_U32       = 7u;
+const uint OP_MULI_U32      = 8u;
+const uint OP_DIV_CEIL_U32  = 9u;
+const uint OP_MIN_U32       = 10u;
+const uint OP_MAX_U32       = 11u;
+const uint OP_CLAMP_U32     = 12u;
+const uint OP_SELECT_NZ_U32 = 13u;
+const uint OP_AND_IMM       = 14u;
+const uint OP_SHR_IMM       = 15u;
+const uint OP_SHL_IMM       = 16u;
+const uint OP_ADD_F32       = 17u;
+const uint OP_MUL_F32       = 18u;
+const uint OP_MIN_F32       = 19u;
+const uint OP_MAX_F32       = 20u;
+const uint OP_U32_TO_F32    = 21u;
+const uint OP_F32_TO_U32    = 22u;
+const uint OP_STORE_U32     = 23u;
+const uint OP_STORE_NZ_U32  = 24u;
+const uint OP_ATOMIC_ADD_U32 = 25u;
+const uint OP_ATOMIC_MAX_U32 = 26u;
+
+void main() {
+    uint tid = gl_GlobalInvocationID.x;
+    if (tid >= pc.task_count) {
+        return;
+    }
+
+    FixupTask task = tasks[pc.task_offset + tid];
+    uint r[4] = uint[4](0u, 0u, 0u, 0u);
+
+    for (uint i = 0u; i < task.op_count; ++i) {
+        FixupOp op = ops[task.first_op + i];
+        uint code = op.cmd & 0xffu;
+        uint dst  = (op.cmd >> 8u) & 3u;
+        uint sa   = (op.cmd >> 10u) & 3u;
+        uint sb   = (op.cmd >> 12u) & 3u;
+        uint64_t addr = packUint2x32(uvec2(op.addr_lo, op.addr_hi));
+
+        switch (code) {
+        case OP_LOAD_U32:
+            r[dst] = U32Ref(addr).v;
+            break;
+        case OP_LOAD_IMM:
+            r[dst] = op.imm;
+            break;
+        case OP_ADD_U32:
+            r[dst] = r[sa] + r[sb];
+            break;
+        case OP_ADDI_U32:
+            r[dst] = r[sa] + op.imm;
+            break;
+        case OP_SUB_U32:
+            r[dst] = r[sa] - r[sb];
+            break;
+        case OP_SAT_SUB_U32:
+            r[dst] = (r[sa] > r[sb]) ? (r[sa] - r[sb]) : 0u;
+            break;
+        case OP_MUL_U32:
+            r[dst] = r[sa] * r[sb];
+            break;
+        case OP_MULI_U32:
+            r[dst] = r[sa] * op.imm;
+            break;
+        case OP_DIV_CEIL_U32:
+            r[dst] = (r[sb] != 0u) ? ((r[sa] + r[sb] - 1u) / r[sb]) : 0u;
+            break;
+        case OP_MIN_U32:
+            r[dst] = min(r[sa], r[sb]);
+            break;
+        case OP_MAX_U32:
+            r[dst] = max(r[sa], r[sb]);
+            break;
+        case OP_CLAMP_U32:
+            r[dst] = clamp(r[dst], r[sa], r[sb]);
+            break;
+        case OP_SELECT_NZ_U32:
+            r[dst] = (r[dst] != 0u) ? r[sa] : r[sb];
+            break;
+        case OP_AND_IMM:
+            r[dst] = r[sa] & op.imm;
+            break;
+        case OP_SHR_IMM:
+            r[dst] = r[sa] >> (op.imm & 31u);
+            break;
+        case OP_SHL_IMM:
+            r[dst] = r[sa] << (op.imm & 31u);
+            break;
+        case OP_ADD_F32:
+            r[dst] = floatBitsToUint(uintBitsToFloat(r[sa]) + uintBitsToFloat(r[sb]));
+            break;
+        case OP_MUL_F32:
+            r[dst] = floatBitsToUint(uintBitsToFloat(r[sa]) * uintBitsToFloat(r[sb]));
+            break;
+        case OP_MIN_F32:
+            r[dst] = floatBitsToUint(min(uintBitsToFloat(r[sa]), uintBitsToFloat(r[sb])));
+            break;
+        case OP_MAX_F32:
+            r[dst] = floatBitsToUint(max(uintBitsToFloat(r[sa]), uintBitsToFloat(r[sb])));
+            break;
+        case OP_U32_TO_F32:
+            r[dst] = floatBitsToUint(float(r[sa]));
+            break;
+        case OP_F32_TO_U32:
+            r[dst] = uint(max(uintBitsToFloat(r[sa]), 0.0));
+            break;
+        case OP_STORE_U32:
+            U32Ref(addr).v = r[sa];
+            break;
+        case OP_STORE_NZ_U32:
+            if (r[sb] != 0u) {
+                U32Ref(addr).v = r[sa];
+            }
+            break;
+        case OP_ATOMIC_ADD_U32:
+            atomicAdd(U32Ref(addr).v, r[sa]);
+            break;
+        case OP_ATOMIC_MAX_U32:
+            atomicMax(U32Ref(addr).v, r[sa]);
+            break;
+        default:
+            break;
+        }
+    }
+}

@@ -1,0 +1,34 @@
+# Marvel's Spider-Man (US CUSA02299, base game 1.00): CPU write signals.
+# Format: config/hooks/README.txt.
+game id=CUSA02299 name="Marvel's Spider-Man" version=1.00
+
+# Vertex converter: r8d float vertices from rsi packed to 16 bytes each at rdi (~4,900 faults/s).
+hook name="vertex converter" type=site at=0x134fb40 expect="55 48 89 e5 41 57 41 56 41 55 41 54 53 48 81 ec 28 08 00 00" moved=20 args="48 89 f9 44 89 c2" unit=16 tip=submit
+
+# Per-instance records: 256-byte matrices streamed to a per-frame ring allocation (~8,800 faults/s);
+# rcx = destination, [rbx+0x5d18] = bytes.
+hook name="instance records" type=site at=0x137180a expect="c5 f9 7f 45 a0 eb 2e 66 66 66 66 66 66 2e 0f 1f 84 00 00 00 00 00" moved=5 patch_len=22 resume=0x137183f args="8b 93 18 5d 00 00" unit=1
+
+# The converter's 4-vertex tail (rdi, edx <= 4).
+hook name="vertex tail" type=site at=0x135b400 expect="c5 f8 59 0e c5 f8 59 56 30 c5 f8 59 5e 60 c5 f8 59 86" moved=14 args="48 89 f9" unit=16 max_count=4 tip=submit
+
+# The converter worker's own loop: r14d vertices to [rbp-0x738].
+hook name="converter worker loop" type=site at=0x135dda4 expect="48 8b 8d c8 f8 ff ff c5 f8 28 a5 b0 f8 ff ff 49 89 c2" moved=15 args="48 8b 8d c8 f8 ff ff 44 89 f2" unit=16 tip=submit
+
+# Record decoder: 0x1000 records of 16 bytes at rdi, wrapped (entry and return).
+hook name="record decoder" type=wrap at=0x138c100 expect="55 48 89 e5 41 57 41 56 41 55 41 54 53 48 83 e4 e0" moved=13 args="48 89 f9 ba 00 10 00 00" unit=16 tip=overwrite_all
+
+# Vertex format dispatcher: rdi, edx vertices; calls the tail and tail-jumps to the converter.
+hook name="vertex format dispatcher" type=wrap at=0x135dc60 expect="55 48 89 e5 41 57 41 56 41 55 41 54 53 48 81 ec 48 07 00 00" moved=13 args="48 89 f9" unit=16 tip=submit
+
+# 16-bit index writer (web strands and other CPU-built meshes), at its store loop setup.
+hook name="index writer" type=site at=0x134aa96 expect="48 8b 95 78 ff ff ff 49 83 c4 fe 31 c0 66 66 66 66 2e 0f 1f 84 00 00 00 00 00" moved=13 patch_len=26 resume=0x134aab0 args="48 8b 8d 78 ff ff ff 44 89 e2" unit=2 tip=submit
+
+# Mesh prefix sum: decodes streamed 16-bit mesh data in place, [rdi] += previous, r8d words
+# from rdi. Hooked at the loop setup (overwriting the 10-byte padding nop up to the loop head;
+# nothing branches into 0x13380ea..0x13380ff); marks rdi + [0, 2 * r8d) before the stores.
+hook name="mesh prefix sum" type=site at=0x13380e9 expect="0f b7 07 44 89 c1 48 83 c7 02 48 ff c9 66 2e 0f 1f 84 00 00 00 00 00" moved=13 patch_len=23 resume=0x1338100 args="48 89 f9 44 89 c2" unit=2
+
+# Per-frame ring (~52% of all write faults): *(eboot+0x4f45e80) holds base +0x5d08, capacity
+# +0x5d10, offset +0x5d14, last size +0x5d18. Pinned and marked at submits.
+ring slot=0x4f45e80 base=0x5d08 capacity=0x5d10 offset=0x5d14 last_size=0x5d18

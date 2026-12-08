@@ -1,0 +1,15 @@
+# Ghost of Tsushima (CUSA13323, v2.24 full game): CPU write signals.
+# Format: config/hooks/README.txt.
+game id=CUSA13323 name="Ghost of Tsushima" version=2.24
+
+# Builds a render-parameter struct at rsi (~0x188 bytes), wrapped.
+hook name="render_params_writer" type=wrap at=0xfddad0 expect="55 48 89 e5 41 57 41 56 41 54 53 48 83 ec 20" moved=15 patch_len=15 resume=0xfddadf args="48 89 f1" fixed=0x190
+
+# Bump-allocates a 0x40-byte frame-pool slot (rsi) before zeroing it.
+hook name="cull_frame_slot_0x40" type=site at=0xc396b4 expect="48 8d 46 40 48 39 d0 b8 00 00 00 00 48 0f 46 c6" moved=16 patch_len=16 resume=0xc396c4 args="48 89 f1" fixed=0x40 tip=overwrite_all
+
+# Writes a 0x50-byte descriptor / table entry at rcx.
+hook name="table_entry_0x50" type=site at=0xe1b197 expect="c5 f8 11 71 20 c5 f8 10 75 d0 c5 fc 11 29" moved=14 patch_len=14 resume=0xe1b1a5 fixed=0x50
+
+# Writes fields of the global state at [0x18a97a0] (rcx = its address; the record is *rcx).
+hook name="global_state_0x40" type=site at=0x1b5478 expect="80 38 00 8a 1a 4c 8b 31 41 0f 94 c5 80 e3 01" moved=15 patch_len=15 resume=0x1b5487 args="48 8b 09" fixed=0x40

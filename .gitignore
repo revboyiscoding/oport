@@ -1,0 +1,44 @@
+# Build output and converted games (never commit game-derived binaries)
+out/
+out-*/
+build/
+converted/
+*.bin
+*.elf
+*.prx
+*.sprx
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+.vscode/
+.idea/
+
+# Local user data, settings, and runtime caches
+settings.ini
+orbisport.ini
+user/
+user/cache/
+user/cache.*/
+
+# Logs and profiling outputs
+logs/
+*.log
+profile*.txt
+
+# Extracted bytecode assets
+data/games/*/shaders_extracted/bytecode/
+gpu/shaders_extracted/
+dist/
+pad_input.txt
+
+# Excluded local/developer directories and personal scripts
+build_a1.bat
+data/
+docs/
+launcher/
+play/
+scratch/
+STRUCTURE.md
+structure.md
+tools/

@@ -1,0 +1,76 @@
+// SPDX-FileCopyrightText: 2026 OrbisPort contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+// orbisport (2026-12-03) inFamous particle shadow, level 2 (src/gpu/particle_shadow.h).
+// A particle system's output buffer (B out) is allocated for an upper bound of its particles; only
+// the first `live` slots (the GPU's count, record +4) hold particles. Child emitters sample their
+// parent's buffer over the bound, so the slots past `live` must hold real particles too: each one
+// gets a copy of slot (i % live). A system whose particles all died this frame (live 0) gets copies
+// of its previous frame's particles instead (prev record / prev B out), so children of a dying
+// parent spawn where it just was rather than from stale memory. Runs right after the dispatches
+// that write B out.
+#version 450
+
+layout(local_size_x = 64) in;
+
+layout(std430, binding = 0) buffer Record {
+    uint rec[];
+};
+layout(std430, binding = 1) buffer Particles {
+    uint parts[];
+};
+layout(std430, binding = 2) readonly buffer PrevRecord {
+    uint prev_rec[];
+};
+layout(std430, binding = 3) readonly buffer PrevParticles {
+    uint prev_parts[];
+};
+
+layout(push_constant) uniform Params {
+    uint live_dword;      // dword index of the record's live count in `rec`
+    uint parts_dword;     // dword index of slot 0 in `parts`
+    uint stride_dwords;   // particle size in dwords
+    uint alloc_count;     // slots allocated in B out
+    uint prev_live_dword; // same for the previous frame's record / B out (has_prev != 0)
+    uint prev_parts_dword;
+    uint prev_alloc;
+    uint has_prev;
+} pc;
+
+void main() {
+    const uint live = rec[pc.live_dword];
+    const uint i = gl_GlobalInvocationID.x;
+    // A frame the original would not have run: nothing spawned (record dword0) and no particle
+    // left from last frame (previous record's live count). The engine ran it only because the
+    // CPU's upper bound was > 0; its simulation found no particle and thread 0 wrote the "no
+    // particle" placeholder instance (at the world origin) -> drop it: instance count (dword3) 0.
+    if (i == 0u && pc.has_prev != 0u && rec[pc.live_dword - 1u] == 0u &&
+        prev_rec[pc.prev_live_dword] == 0u) {
+        rec[pc.live_dword + 2u] = 0u;
+    }
+    if (i < live || i >= pc.alloc_count) {
+        return;
+    }
+    const uint d = pc.parts_dword + i * pc.stride_dwords;
+    // Copies of the LAST real particle (not i % live): draws that turn consecutive particles into
+    // a strip (trails / ribbons, vertex count from the CPU's total = bound) then get zero-length
+    // segments at the end instead of a jump back to the first particle (stretched lines).
+    if (live != 0u) {
+        const uint s = pc.parts_dword + (live - 1u) * pc.stride_dwords;
+        for (uint k = 0u; k < pc.stride_dwords; ++k) {
+            parts[d + k] = parts[s + k];
+        }
+        return;
+    }
+    if (pc.has_prev == 0u) {
+        return;
+    }
+    const uint prev_live = min(prev_rec[pc.prev_live_dword], pc.prev_alloc);
+    if (prev_live == 0u) {
+        return;
+    }
+    const uint s = pc.prev_parts_dword + (prev_live - 1u) * pc.stride_dwords;
+    for (uint k = 0u; k < pc.stride_dwords; ++k) {
+        parts[d + k] = prev_parts[s + k];
+    }
+}
