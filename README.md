@@ -6,6 +6,15 @@ OrbisPort is an experimental native PS4 runtime and graphics research project fo
 
 ## Current Progress Milestones
 
+### Running at up to 60 FPS
+
+- **Bloodborne**
+- **God of War III Remastered** (`CUSA01715` / `CUSA01623`)
+- **Hollow Knight: Voidheart Edition** (`CUSA13632`)
+- **The Last of Us Remastered** (`CUSA00552` / `CUSA00556`)
+
+### Latest Milestones
+
 - **Marvel's Spider-Man** (`CUSA02299`): Renders correctly in gameplay at **15+ FPS**.
 - **Ghost of Tsushima** (`CUSA13323`): Boots past the game loading screen and enters gameplay at **2–5 FPS**.
 
@@ -154,3 +163,7 @@ source (`spartanport:`, `bbport:`, `ported:ps4_core`, and comments naming the pr
 This project is provided strictly for educational and research purposes (studying PM4-to-Vulkan translation and PlayStation 4 memory emulation). It does not include any copyrighted game files, firmware, keys, or proprietary assets.
 
 You are solely responsible for your own actions and for ensuring compliance with all applicable laws in your jurisdiction, including using only legally obtained backups that you own. If you believe any content in this repository requires removal, please contact the repository owner via GitHub.
+
+---
+
+<sub>Author verification (SHA-256, salted): `77bc0f6b2550c20b6409a48e6fdd1026a103f0b8f93518430eb9792c70e37fdf`</sub>
